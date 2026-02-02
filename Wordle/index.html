@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>I Will 성경 초성퀴즈</title>
+    <style>
+        /* 1. 기본 설정 및 앱 스타일 */
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            background-color: #f0f2f5;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            min-height: 100dvh;
+            font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 420px;
+            background-color: white;
+            min-height: 100vh;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        /* 2. 상단 진행도 및 타이틀 */
+        .header {
+            width: 100%;
+            margin-top: 20px;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background-color: #eee;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: #6aaa64; /* 워들 그린 */
+            width: 0%; /* JS로 제어 */
+            transition: width 0.3s ease;
+        }
+
+        .stage-text {
+            font-size: 0.9rem;
+            color: #999;
+            font-weight: bold;
+        }
+
+        /* 3. 메인 퀴즈 영역 (초성 박스) */
+        .quiz-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        .hint-text {
+            font-size: 1.1rem;
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+            word-break: keep-all;
+            line-height: 1.5;
+        }
+
+        /* 워들 스타일의 초성 박스 컨테이너 */
+        .initial-box-container {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .initial-box {
+            width: 60px;
+            height: 60px;
+            border: 2px solid #d3d6da;
+            background-color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #333;
+            text-transform: uppercase;
+            /* 애니메이션 효과 */
+            transition: all 0.2s;
+        }
+
+        /* 정답 맞혔을 때 스타일 */
+        .initial-box.correct {
+            background-color: #6aaa64; /* 워들 그린 */
+            border-color: #6aaa64;
+            color: white;
+            animation: flip 0.5s ease;
+        }
+        
+        @keyframes flip {
+            0% { transform: scaleY(1); }
+            50% { transform: scaleY(0); }
+            100% { transform: scaleY(1); }
+        }
+
+        /* 4. 입력 영역 */
+        .input-area {
+            width: 100%;
+            margin-bottom: 30px;
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 15px;
+            font-size: 1.1rem;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            outline: none;
+            text-align: center;
+            -webkit-appearance: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: #6aaa64;
+        }
+
+        button.submit-btn {
+            background-color: #6aaa64;
+            color: white;
+            border: none;
+            padding: 0 25px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        button.submit-btn:active {
+            transform: scale(0.96);
+        }
+
+        /* 5. 성공 화면 (오버레이) */
+        .success-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.98);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .success-title {
+            font-size: 2rem;
+            color: #6aaa64;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .google-form-btn {
+            background-color: #2E7D32;
+            color: white;
+            text-decoration: none;
+            padding: 18px 40px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-top: 30px;
+            box-shadow: 0 4px 12px rgba(46, 125, 50, 0.3);
+            display: inline-block;
+            transition: transform 0.2s;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="header">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="stage-text" id="stageText">Question 1 / 5</div>
+        </div>
+
+        <div class="quiz-area">
+            <h2 class="hint-text" id="hintText">
+                힌트가 여기에 나옵니다
+            </h2>
+
+            <div class="initial-box-container" id="boxContainer">
+                </div>
+        </div>
+
+        <div class="input-area">
+            <input type="text" id="answerInput" placeholder="정답을 입력하세요" autocomplete="off">
+            <button class="submit-btn" onclick="checkAnswer()">확인</button>
+        </div>
+    </div>
+
+    <div class="success-overlay" id="successScreen">
+        <div class="success-title">🎉 미션 성공!</div>
+        <p style="color:#555; font-size:1.1rem;">모든 퀴즈를 맞히셨습니다.</p>
+        
+        <a href="https://docs.google.com/forms/d/e/1FAIpQLScMWZHY11-CWncyzKeHuaNjAuqc_muRZX76pgGd3fjTNgWo3A/viewform?usp=publish-editor" target="_blank" class="google-form-btn">
+            🎁 선물 응모하기
+        </a>
+    </div>
+
+    <script>
+        // 1. 퀴즈 데이터 (원하시는 대로 수정하세요!)
+        // initials: 화면에 보여줄 초성
+        // answer: 정답 (띄어쓰기 없이)
+        // hint: 문제 내용
+        const quizData = [
+            { initials: "ㅊㅅㄱ", answer: "창세기", hint: "태초에 하나님이 천지를 창조하시니라. 성경의 맨 첫 번째 권은?" },
+            { initials: "ㅇㅅㄴ", answer: "예수님", hint: "우리를 죄에서 구원하시기 위해 이 땅에 오신 분의 이름은?" },
+            { initials: "ㅅㄹ",   answer: "사랑",   hint: "믿음, 소망, 이것 중 제일은 이것이라. (고린도전서 13장)" },
+            { initials: "ㅎㅇㅅㄹㅈㅎ", answer: "화요성령집회", hint: "우리 교회에서 매주 화요일 저녁에 드리는 뜨거운 예배의 이름은?" },
+            { initials: "ㅇㅇㅇ", answer: "아이윌", hint: "하나님의 뜻을 따르겠습니다! 우리 청년부의 이름은? (영어 I Will)" }
+        ];
+
+        let currentIdx = 0;
+        
+        const stageText = document.getElementById('stageText');
+        const progressFill = document.getElementById('progressFill');
+        const hintText = document.getElementById('hintText');
+        const boxContainer = document.getElementById('boxContainer');
+        const answerInput = document.getElementById('answerInput');
+        const successScreen = document.getElementById('successScreen');
+
+        // 게임 시작
+        function initGame() {
+            loadQuestion();
+        }
+
+        // 문제 불러오기
+        function loadQuestion() {
+            const data = quizData[currentIdx];
+            
+            // 1. 진행도 업데이트
+            stageText.innerText = `Question ${currentIdx + 1} / ${quizData.length}`;
+            progressFill.style.width = `${((currentIdx) / quizData.length) * 100}%`;
+
+            // 2. 힌트 및 초성 박스 세팅
+            hintText.innerText = data.hint;
+            boxContainer.innerHTML = ''; // 기존 박스 비우기
+            answerInput.value = ''; // 입력창 비우기
+            answerInput.focus();
+
+            // 초성 글자 수만큼 박스 만들기
+            for (let char of data.initials) {
+                const box = document.createElement('div');
+                box.className = 'initial-box';
+                box.innerText = char;
+                boxContainer.appendChild(box);
+            }
+        }
+
+        // 정답 확인
+        function checkAnswer() {
+            const userInput = answerInput.value.trim().replace(/\s/g, ''); // 공백 제거
+            const currentAnswer = quizData[currentIdx].answer;
+
+            if (userInput === currentAnswer) {
+                // 정답 처리
+                handleCorrect();
+            } else {
+                // 오답 처리
+                alert("땡! 다시 생각해보세요 😅");
+                answerInput.value = '';
+                answerInput.focus();
+                
+                // 박스 흔들기 효과 (선택사항)
+                const boxes = document.querySelectorAll('.initial-box');
+                boxes.forEach(box => {
+                    box.style.borderColor = '#ff4d4d';
+                    setTimeout(() => box.style.borderColor = '#d3d6da', 300);
+                });
+            }
+        }
+
+        // 정답 맞혔을 때 효과 및 다음 단계
+        function handleCorrect() {
+            // 1. 박스 색상 변경 (초록색) 및 정답 글자로 변경
+            const boxes = document.querySelectorAll('.initial-box');
+            const answerChars = quizData[currentIdx].answer.split('');
+            
+            boxes.forEach((box, index) => {
+                box.classList.add('correct');
+                box.innerText = answerChars[index]; // 초성을 정답 글자로 바꿈 (ㅊ -> 창)
+            });
+
+            // 2. 잠시 후 다음 문제로
+            setTimeout(() => {
+                currentIdx++;
+                
+                if (currentIdx < quizData.length) {
+                    loadQuestion();
+                } else {
+                    // 모든 문제 클리어
+                    progressFill.style.width = '100%';
+                    successScreen.style.display = 'flex';
+                }
+            }, 1000); // 1초 뒤 넘어감
+        }
+
+        // 엔터키 입력 시 확인
+        answerInput.addEventListener("keyup", function(event) {
+            if (event.key === "Enter") {
+                checkAnswer();
+            }
+        });
+
+        // 시작
+        initGame();
+
+    </script>
+</body>
+</html>
